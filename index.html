@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hybrid U.S. History Quiz - Pro</title>
+    
+    <!-- JS Confetti Library for Visual Juice -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --correct-bg: #dcfce7;
+            --correct-border: #22c55e;
+            --correct-text: #166534;
+            --wrong-bg: #fee2e2;
+            --wrong-border: #ef4444;
+            --wrong-text: #991b1b;
+            --timer-bg: #ef4444;
+            --border-color: #e5e7eb;
+            --input-bg: #ffffff;
+            --review-bg: #f9fafb;
+        }
+
+        /* Dark Mode Theme Variables */
+        [data-theme="dark"] {
+            --bg-color: #111827;
+            --card-bg: #1f2937;
+            --text-main: #f9fafb;
+            --text-muted: #9ca3af;
+            --correct-bg: #064e3b;
+            --correct-border: #10b981;
+            --correct-text: #6ee7b7;
+            --wrong-bg: #7f1d1d;
+            --wrong-border: #ef4444;
+            --wrong-text: #fca5a5;
+            --border-color: #374151;
+            --input-bg: #374151;
+            --review-bg: #111827;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Accessibility: Clear focus states for keyboard navigation */
+        *:focus-visible {
+            outline: 3px solid var(--primary-color);
+            outline-offset: 3px;
+            border-radius: 4px;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            transition: background-color 0.3s ease;
+        }
+
+        .quiz-container {
+            background-color: var(--card-bg);
+            width: 100%;
+            max-width: 600px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05), 0 4px 10px rgba(0, 0, 0, 0.03);
+            padding: 32px;
+            overflow: hidden;
+            animation: fadeIn 0.5s ease-out;
+            display: flex;
+            flex-direction: column;
+            max-height: 90vh;
+            transition: background-color 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 10px;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 16px;
+            flex-shrink: 0;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .header-stats {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .score-badge {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .timer-badge {
+            background-color: var(--timer-bg);
+            color: white;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        .timer-badge.warning {
+            animation: pulse 1s infinite;
+        }
+
+        /* Dark Mode Toggle Button */
+        #theme-toggle {
+            background: none;
+            border: 2px solid var(--border-color);
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.2s;
+            color: var(--text-main);
+        }
+
+        #theme-toggle:hover {
+            border-color: var(--primary-color);
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        #start-screen {
+            text-align: center;
+            padding: 10px 0;
+            overflow-y: auto;
+        }
+
+        #start-screen p {
+            color: var(--text-muted);
+            margin-bottom: 24px;
+            font-size: 1.1rem;
+            line-height: 1.5;
+        }
+
+        /* Past Scores UI */
+        #past-scores-container {
+            display: none;
+            margin-top: 20px;
+            text-align: left;
+            background-color: var(--review-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .past-score-item {
+            display: flex;
+            flex-direction: column;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.95rem;
+        }
+
+        .past-score-item:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+        
+        .past-score-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .past-score-item span.high-score {
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .toggle-review-btn {
+            background: none;
+            border: none;
+            color: var(--primary-color);
+            cursor: pointer;
+            font-size: 0.85rem;
+            text-decoration: underline;
+            padding: 0;
+            margin-left: 8px;
+        }
+
+        .past-score-details {
+            display: none;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px dashed var(--text-muted);
+        }
+
+        .past-score-details .review-item {
+            padding-bottom: 10px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .past-score-details .review-item:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        #quiz-area {
+            display: none;
+            flex-grow: 1;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        #question-counter {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        #question-text {
+            font-size: 1.25rem;
+            font-weight: 500;
+            line-height: 1.5;
+            margin-bottom: 24px;
+            min-height: 60px;
+        }
+
+        /* Multiple Choice Styles */
+        .options-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option-btn {
+            background-color: var(--card-bg);
+            color: var(--text-main);
+            border: 2px solid var(--border-color);
+            padding: 16px 20px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-family: inherit;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            border-color: var(--primary-color);
+            background-color: rgba(37, 99, 235, 0.05); /* Soft overlay for dark/light */
+        }
+
+        .option-btn:disabled {
+            cursor: default;
+        }
+
+        .option-btn.correct {
+            background-color: var(--correct-bg);
+            border-color: var(--correct-border);
+            color: var(--correct-text);
+            font-weight: 600;
+        }
+
+        .option-btn.wrong {
+            background-color: var(--wrong-bg);
+            border-color: var(--wrong-border);
+            color: var(--wrong-text);
+        }
+
+        /* Text Input Styles */
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .case-sensitive-badge {
+            align-self: flex-start;
+            background-color: #fef3c7;
+            color: #92400e;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border: 1px solid #fde68a;
+        }
+
+        .text-input {
+            width: 100%;
+            padding: 16px 20px;
+            font-size: 1.1rem;
+            background-color: var(--input-bg);
+            color: var(--text-main);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            outline: none;
+            transition: all 0.2s ease;
+            font-family: inherit;
+        }
+
+        .text-input:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+
+        .text-input:disabled {
+            background-color: var(--review-bg);
+            color: var(--text-muted);
+            cursor: not-allowed;
+        }
+
+        .text-input.correct {
+            border-color: var(--correct-border);
+            background-color: var(--correct-bg);
+            color: var(--correct-text);
+        }
+
+        .text-input.wrong {
+            border-color: var(--wrong-border);
+            background-color: var(--wrong-bg);
+            color: var(--wrong-text);
+        }
+
+        /* Juice Animation: Screen Shake */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-5px); }
+            40% { transform: translateX(5px); }
+            60% { transform: translateX(-5px); }
+            80% { transform: translateX(5px); }
+        }
+
+        .shake-animation {
+            animation: shake 0.4s;
+        }
+
+        /* Review Screen Styles */
+        .review-section {
+            margin-top: 20px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            background-color: var(--review-bg);
+        }
+
+        .review-item {
+            padding-bottom: 16px;
+            margin-bottom: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .review-item:last-child {
+            padding-bottom: 0;
+            margin-bottom: 0;
+            border-bottom: none;
+        }
+
+        .review-q {
+            font-weight: 600;
+            margin-bottom: 6px;
+            font-size: 0.95rem;
+            color: var(--text-main);
+        }
+
+        .review-a {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .review-a .user-correct {
+            color: var(--correct-text);
+            font-weight: bold;
+        }
+
+        .review-a .user-wrong {
+            color: var(--wrong-text);
+            text-decoration: line-through;
+            font-weight: bold;
+            margin-right: 8px;
+        }
+
+        .review-a .real-answer {
+            color: var(--correct-text);
+            font-weight: bold;
+        }
+
+        /* Shared UI */
+        #feedback-area {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-top: 24px;
+            min-height: 44px;
+        }
+
+        #feedback-text {
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .btn-row {
+            display: flex;
+            justify-content: flex-end;
+            width: 100%;
+            gap: 10px;
+        }
+
+        .primary-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .primary-btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .primary-btn.secondary {
+            background-color: var(--card-bg);
+            color: var(--primary-color);
+            border: 2px solid var(--primary-color);
+        }
+        
+        .primary-btn.secondary:hover {
+            background-color: rgba(37, 99, 235, 0.05);
+        }
+
+        .primary-btn.full-width {
+            width: 100%;
+            margin-top: 10px;
+            padding: 16px;
+            font-size: 1.1rem;
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 8px;
+            background-color: var(--border-color);
+            border-radius: 4px;
+            margin-top: 24px;
+            overflow: hidden;
+            display: none;
+            flex-shrink: 0;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background-color: var(--primary-color);
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="quiz-container">
+        <div class="header">
+            <h1>U.S. History</h1>
+            <div class="header-stats">
+                <button id="theme-toggle" aria-label="Toggle Dark Mode" onclick="toggleTheme()">🌙</button>
+                <div id="timer-display" class="timer-badge" aria-live="polite">⏱ 15:00</div>
+                <div class="score-badge" aria-live="polite">Score: <span id="score-display">0</span></div>
+            </div>
+        </div>
+
+        <div id="start-screen">
+            <h2>Welcome to the Quiz</h2>
+            <p>Test your knowledge with 20 questions randomly selected from a larger pool. Includes multiple-choice and case-sensitive text input formats.</p>
+            
+            <button class="primary-btn full-width" onclick="initQuiz(false)">Standard Mode (No Time Limit)</button>
+            <button class="primary-btn secondary full-width" onclick="initQuiz(true)">Timed Mode (15 Minutes)</button>
+            
+            <button class="primary-btn secondary full-width" style="margin-top: 25px; font-size: 0.9rem; padding: 10px;" aria-expanded="false" onclick="togglePastScores(this)">📊 View Past Scores</button>
+            
+            <div id="past-scores-container" aria-live="polite">
+                <!-- Scores injected by JS -->
+            </div>
+        </div>
+
+        <div id="quiz-area">
+            <span id="question-counter" aria-live="polite">Question 1 of 20</span>
+            <div id="question-text" aria-live="assertive">Loading question...</div>
+            
+            <div id="dynamic-answer-area"></div>
+            
+            <!-- Accessibility: aria-live region ensures screen readers immediately read correct/incorrect feedback -->
+            <div id="feedback-area" aria-live="assertive">
+                <div id="feedback-text"></div>
+                <div class="btn-row">
+                    <button id="submit-btn" class="primary-btn" style="display: none;" onclick="checkTextInput()">Submit Answer</button>
+                    <button id="next-btn" class="primary-btn" style="display: none;" onclick="nextQuestion()">Next Question &rarr;</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="progress-container" id="progress-wrapper" aria-hidden="true">
+            <div class="progress-bar" id="progress-bar"></div>
+        </div>
+    </div>
+
+    <script>
+        const questionDatabase = [
+            { type: "mc", question: "In what year did the United States declare its independence from Great Britain?", options: ["1775", "1776", "1781", "1783"], answerIndex: 1 },
+            { type: "text", question: "Who was the primary author of the Declaration of Independence?", answers: ["Thomas Jefferson", "Jefferson", "President Thomas Jefferson"] },
+            { type: "mc", question: "Which battle is considered the turning point of the American Civil War?", options: ["Battle of Bull Run", "Battle of Antietam", "Battle of Gettysburg", "Battle of Shiloh"], answerIndex: 2 },
+            { type: "text", question: "What was the name of the ship that transported the first English Separatists to America in 1620?", answers: ["Mayflower", "The Mayflower"] },
+            { type: "mc", question: "Which U.S. President issued the Emancipation Proclamation?", options: ["Andrew Jackson", "Ulysses S. Grant", "Theodore Roosevelt", "Abraham Lincoln"], answerIndex: 3 },
+            { type: "text", question: "Who was the first President of the United States?", answers: ["George Washington", "Washington", "President George Washington", "President Washington"] },
+            { type: "mc", question: "What territory did the U.S. buy from France in 1803?", options: ["Florida", "Louisiana Purchase", "Alaska", "Texas"], answerIndex: 1 },
+            { type: "text", question: "Who wrote the lyrics to the 'Star-Spangled Banner'?", answers: ["Francis Scott Key", "Key", "Francis S. Key"] },
+            { type: "mc", question: "What was the secret network of routes used by enslaved African Americans to escape into free states?", options: ["Underground Railroad", "Freedom Trail", "Liberty Line", "Emancipation Route"], answerIndex: 0 },
+            { type: "text", question: "Which U.S. President was in office during World War I?", answers: ["Woodrow Wilson", "Wilson", "President Woodrow Wilson", "President Wilson"] },
+            { type: "mc", question: "What Japanese attack on December 7, 1941, led to the U.S. entry into World War II?", options: ["Battle of Midway", "Battle of Okinawa", "Pearl Harbor", "Battle of Iwo Jima"], answerIndex: 2 },
+            { type: "text", question: "Who was the first person to walk on the moon?", answers: ["Neil Armstrong", "Armstrong"] },
+            { type: "mc", question: "Which amendment to the U.S. Constitution abolished slavery?", options: ["13th Amendment", "14th Amendment", "15th Amendment", "19th Amendment"], answerIndex: 0 },
+            { type: "text", question: "What was the name of the legislative program introduced by Franklin D. Roosevelt to combat the Great Depression?", answers: ["New Deal", "The New Deal"] },
+            { type: "mc", question: "Who delivered the famous 'I Have a Dream' speech in 1963?", options: ["Malcolm X", "Rosa Parks", "John Lewis", "Martin Luther King Jr."], answerIndex: 3 },
+            { type: "text", question: "Which geopolitical conflict was fought indirectly between the U.S. and the Soviet Union after WWII?", answers: ["Cold War", "The Cold War"] },
+            { type: "mc", question: "What was the name of the first successful English settlement in North America, established in 1607?", options: ["Plymouth", "Roanoke", "Jamestown", "Boston"], answerIndex: 2 },
+            { type: "text", question: "Who was the Native American woman who served as a guide and interpreter for the Lewis and Clark expedition?", answers: ["Sacagawea", "Sakakawea", "Sacajawea"] },
+            { type: "mc", question: "Which conflict was sparked by the mysterious sinking of the USS Maine in 1898?", options: ["War of 1812", "Mexican-American War", "Spanish-American War", "World War I"], answerIndex: 2 },
+            { type: "text", question: "Which U.S. President resigned in 1974 due to the Watergate scandal?", answers: ["Richard Nixon", "Nixon", "President Nixon", "President Richard Nixon", "Richard M. Nixon"] },
+            { type: "mc", question: "Who was the second President of the United States?", options: ["Thomas Jefferson", "John Adams", "James Madison", "Alexander Hamilton"], answerIndex: 1 },
+            { type: "text", question: "Who is widely considered the 'Father of the Constitution'?", answers: ["James Madison", "Madison", "President James Madison"] },
+            { type: "mc", question: "In what year did the California Gold Rush primarily begin after gold was found at Sutter's Mill?", options: ["1848", "1849", "1850", "1861"], answerIndex: 0 },
+            { type: "text", question: "Which U.S. state was the first to ratify the Constitution?", answers: ["Delaware"] },
+            { type: "mc", question: "Which war was fought between the United States and the British Empire from 1812 to 1815?", options: ["Revolutionary War", "Civil War", "War of 1812", "French and Indian War"], answerIndex: 2 },
+            { type: "text", question: "Who assassinated President Abraham Lincoln?", answers: ["John Wilkes Booth", "Booth", "J. Wilkes Booth"] },
+            { type: "mc", question: "Which U.S. President signed the Federal-Aid Highway Act of 1956, creating the Interstate Highway System?", options: ["Harry S. Truman", "Dwight D. Eisenhower", "John F. Kennedy", "Lyndon B. Johnson"], answerIndex: 1 },
+            { type: "text", question: "What British ocean liner was sunk by a German U-boat in 1915, influencing U.S. entry into WWI?", answers: ["Lusitania", "RMS Lusitania", "The Lusitania"] },
+            { type: "mc", question: "Who was the primary author of the Federalist Papers?", options: ["Thomas Jefferson", "George Washington", "Alexander Hamilton", "Patrick Henry"], answerIndex: 2 },
+            { type: "text", question: "The 19th Amendment granted voting rights to which group of people?", answers: ["Women", "Women's suffrage", "Women voters"] },
+            { type: "mc", question: "Which state was an independent republic for nearly ten years before joining the United States in 1845?", options: ["California", "Texas", "Hawaii", "Vermont"], answerIndex: 1 },
+            { type: "text", question: "What was established in 1872 as the first national park in the United States?", answers: ["Yellowstone", "Yellowstone National Park"] },
+            { type: "mc", question: "Who was President during the 1962 Cuban Missile Crisis?", options: ["Dwight D. Eisenhower", "John F. Kennedy", "Lyndon B. Johnson", "Richard Nixon"], answerIndex: 1 },
+            { type: "text", question: "What name is given to the forced relocation of Native American nations from the Southeastern U.S. following the Indian Removal Act of 1830?", answers: ["Trail of Tears", "The Trail of Tears"] },
+            { type: "mc", question: "The United States officially entered World War I in what year?", options: ["1914", "1915", "1917", "1918"], answerIndex: 2 },
+            { type: "text", question: "Which founding father is featured on the U.S. one hundred-dollar bill?", answers: ["Benjamin Franklin", "Franklin", "Ben Franklin"] },
+            { type: "mc", question: "Which amendment to the U.S. Constitution guarantees the freedom of speech?", options: ["1st Amendment", "2nd Amendment", "4th Amendment", "5th Amendment"], answerIndex: 0 },
+            { type: "text", question: "Which U.S. President is the only one to have served more than two terms?", answers: ["Franklin D. Roosevelt", "FDR", "Franklin Roosevelt", "Roosevelt"] },
+            { type: "mc", question: "What city served as the very first capital of the United States under the Constitution?", options: ["Philadelphia", "Washington D.C.", "New York City", "Boston"], answerIndex: 2 },
+            { type: "text", question: "Who led the Union Army to victory in the American Civil War and later became the 18th President?", answers: ["Ulysses S. Grant", "Grant", "General Grant"] }
+        ];
+
+        let activeQuestions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let userResults = [];
+        const totalQuizQuestions = 20; 
+        const pointsPerQuestion = 5;
+
+        // Timer Variables
+        let timerInterval;
+        let timeRemaining = 15 * 60;
+        let isTimedMode = false;
+
+        // DOM Elements
+        const startScreen = document.getElementById('start-screen');
+        const quizArea = document.getElementById('quiz-area');
+        const dynamicArea = document.getElementById('dynamic-answer-area');
+        const feedbackText = document.getElementById('feedback-text');
+        const submitBtn = document.getElementById('submit-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const scoreDisplay = document.getElementById('score-display');
+        const progressWrapper = document.getElementById('progress-wrapper');
+        const progressBar = document.getElementById('progress-bar');
+        const questionCounter = document.getElementById('question-counter');
+        const questionText = document.getElementById('question-text');
+        const timerDisplay = document.getElementById('timer-display');
+        const pastScoresContainer = document.getElementById('past-scores-container');
+        const themeToggleBtn = document.getElementById('theme-toggle');
+
+        // Dark Mode Initialization
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        updateThemeIcon(savedTheme);
+
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcon(newTheme);
+        }
+
+        function updateThemeIcon(theme) {
+            themeToggleBtn.innerText = theme === 'dark' ? '☀️' : '🌙';
+        }
+
+        function shuffleArray(array) {
+            let shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        function togglePastScores(btnContext) {
+            if (pastScoresContainer.style.display === "block") {
+                pastScoresContainer.style.display = "none";
+                btnContext.setAttribute('aria-expanded', 'false');
+            } else {
+                renderPastScores();
+                pastScoresContainer.style.display = "block";
+                btnContext.setAttribute('aria-expanded', 'true');
+            }
+        }
+
+        function saveScore(finalScore, mode, results) {
+            try {
+                let pastScores = JSON.parse(localStorage.getItem('usHistoryQuizScores')) || [];
+                pastScores.unshift({ 
+                    score: finalScore, 
+                    mode: mode, 
+                    date: new Date().toLocaleDateString() + " " + new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+                    results: results 
+                });
+                if (pastScores.length > 20) pastScores = pastScores.slice(0, 20);
+                localStorage.setItem('usHistoryQuizScores', JSON.stringify(pastScores));
+            } catch (e) {
+                console.warn("Local storage is disabled or full. Cannot save score.");
+            }
+        }
+
+        function toggleDetails(index) {
+            const detailsDiv = document.getElementById(`details-${index}`);
+            const btn = document.getElementById(`toggle-btn-${index}`);
+            if (detailsDiv.style.display === "block") {
+                detailsDiv.style.display = "none";
+                btn.innerText = "Show Review";
+                btn.setAttribute('aria-expanded', 'false');
+            } else {
+                detailsDiv.style.display = "block";
+                btn.innerText = "Hide Review";
+                btn.setAttribute('aria-expanded', 'true');
+            }
+        }
+
+        function renderPastScores() {
+            try {
+                let pastScores = JSON.parse(localStorage.getItem('usHistoryQuizScores')) || [];
+                pastScoresContainer.innerHTML = "";
+
+                if (pastScores.length === 0) {
+                    pastScoresContainer.innerHTML = "<div style='color: var(--text-muted); text-align: center;'>No past scores yet. Play a round!</div>";
+                    return;
+                }
+
+                pastScores.forEach((item, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'past-score-item';
+                    
+                    let detailsHTML = `<div class="past-score-details" id="details-${index}">`;
+                    
+                    if (item.results && item.results.length > 0) {
+                        item.results.forEach((res, qIndex) => {
+                            let answerHTML = res.isCorrect 
+                                ? `<span class="user-correct">✔ ${res.userAnswer}</span>` 
+                                : `<span class="user-wrong">✘ ${res.userAnswer}</span> <span class="real-answer">➡ ${res.correctAnswer}</span>`;
+                            
+                            detailsHTML += `
+                                <div class="review-item">
+                                    <div class="review-q" style="font-size: 0.85rem;">${qIndex + 1}. ${res.question}</div>
+                                    <div class="review-a" style="font-size: 0.8rem;">${answerHTML}</div>
+                                </div>
+                            `;
+                        });
+                    } else {
+                        detailsHTML += `<div style="color: var(--text-muted); font-size: 0.85rem; padding-bottom: 10px;">Review data unavailable for this attempt.</div>`;
+                    }
+                    detailsHTML += `</div>`;
+
+                    div.innerHTML = `
+                        <div class="past-score-header">
+                            <div>
+                                <strong>${item.date}</strong> <em style="color: var(--text-muted); font-size: 0.9rem;">(${item.mode})</em>
+                                <button id="toggle-btn-${index}" class="toggle-review-btn" aria-expanded="false" onclick="toggleDetails(${index})">Show Review</button>
+                            </div>
+                            <span class="${item.score >= 80 ? 'high-score' : ''}">${item.score}%</span>
+                        </div>
+                        ${detailsHTML}
+                    `;
+                    pastScoresContainer.appendChild(div);
+                });
+            } catch (e) {
+                pastScoresContainer.innerHTML = "<div style='color: var(--wrong-border); text-align: center;'>Unable to load scores.</div>";
+            }
+        }
+
+        function initQuiz(timed) {
+            isTimedMode = timed;
+            
+            startScreen.style.display = "none";
+            pastScoresContainer.style.display = "none";
+            quizArea.style.display = "block";
+            progressWrapper.style.display = "block";
+
+            activeQuestions = shuffleArray(questionDatabase).slice(0, totalQuizQuestions);
+            
+            currentQuestionIndex = 0;
+            score = 0;
+            userResults = [];
+            
+            scoreDisplay.innerText = "0";
+            progressBar.style.width = "0%";
+
+            if (isTimedMode) {
+                timeRemaining = 15 * 60;
+                timerDisplay.style.display = "flex";
+                timerDisplay.classList.remove('warning');
+                updateTimerDisplay();
+                timerInterval = setInterval(timerTick, 1000);
+            } else {
+                timerDisplay.style.display = "none";
+            }
+
+            loadQuestion();
+        }
+
+        function timerTick() {
+            timeRemaining--;
+            updateTimerDisplay();
+
+            if (timeRemaining <= 60) timerDisplay.classList.add('warning');
+
+            if (timeRemaining <= 0) {
+                clearInterval(timerInterval);
+                showFinalScore(true); 
+            }
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeRemaining / 60);
+            const seconds = timeRemaining % 60;
+            timerDisplay.innerText = `⏱ ${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+        }
+
+        function loadQuestion() {
+            if (currentQuestionIndex >= activeQuestions.length) {
+                showFinalScore(false);
+                return;
+            }
+
+            const q = activeQuestions[currentQuestionIndex];
+            
+            questionCounter.innerText = `Question ${currentQuestionIndex + 1} of ${activeQuestions.length}`;
+            questionText.innerText = q.question;
+            dynamicArea.innerHTML = "";
+            feedbackText.innerText = "";
+            nextBtn.style.display = "none";
+            submitBtn.style.display = "none";
+
+            progressBar.style.width = `${(currentQuestionIndex / activeQuestions.length) * 100}%`;
+
+            if (q.type === 'mc') renderMultipleChoice(q);
+            else if (q.type === 'text') renderTextInput(q);
+        }
+
+        function renderMultipleChoice(q) {
+            const grid = document.createElement('div');
+            grid.className = 'options-grid';
+            
+            q.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.className = 'option-btn';
+                button.innerText = option;
+                // Accessibility: explicit aria-label for clarity
+                button.setAttribute('aria-label', `Option: ${option}`);
+                button.onclick = () => checkMCAnswer(index, button);
+                grid.appendChild(button);
+            });
+            dynamicArea.appendChild(grid);
+            
+            // Auto focus first option for keyboard users
+            grid.firstChild.focus();
+        }
+
+        function checkMCAnswer(selectedIndex, selectedButton) {
+            const q = activeQuestions[currentQuestionIndex];
+            const allButtons = dynamicArea.querySelectorAll('.option-btn');
+            
+            allButtons.forEach(btn => btn.disabled = true);
+
+            const isCorrect = (selectedIndex === q.answerIndex);
+            
+            userResults.push({
+                question: q.question,
+                userAnswer: q.options[selectedIndex],
+                correctAnswer: q.options[q.answerIndex],
+                isCorrect: isCorrect
+            });
+
+            if (isCorrect) {
+                selectedButton.classList.add('correct');
+                markCorrect();
+            } else {
+                selectedButton.classList.add('wrong');
+                allButtons[q.answerIndex].classList.add('correct');
+                markWrong(q.options[q.answerIndex]);
+            }
+            showNextStep();
+        }
+
+        function renderTextInput(q) {
+            submitBtn.style.display = "block";
+
+            const group = document.createElement('div');
+            group.className = 'input-group';
+            group.innerHTML = `
+                <span class="case-sensitive-badge">⚠️ Case-Sensitive</span>
+                <input type="text" id="answer-input" class="text-input" aria-label="Type your answer" placeholder="Type your answer here..." autocomplete="off">
+            `;
+            dynamicArea.appendChild(group);
+
+            const inputField = document.getElementById('answer-input');
+            inputField.focus();
+
+            inputField.addEventListener("keypress", function(event) {
+                if (event.key === "Enter") {
+                    event.preventDefault();
+                    if (!this.disabled) checkTextInput();
+                    else if (nextBtn.style.display === "block") nextQuestion();
+                }
+            });
+        }
+
+        function checkTextInput() {
+            const inputField = document.getElementById('answer-input');
+            const userAnswer = inputField.value.trim();
+            const q = activeQuestions[currentQuestionIndex];
+
+            if (userAnswer === "") {
+                alert("Please type an answer before submitting.");
+                return;
+            }
+
+            inputField.disabled = true;
+            submitBtn.style.display = "none";
+
+            const isCorrect = q.answers.includes(userAnswer);
+
+            userResults.push({
+                question: q.question,
+                userAnswer: userAnswer,
+                correctAnswer: q.answers[0],
+                isCorrect: isCorrect
+            });
+
+            if (isCorrect) {
+                inputField.classList.add('correct');
+                markCorrect();
+            } else {
+                inputField.classList.add('wrong');
+                // Adding the Juice: Screen Shake for wrong answers
+                inputField.classList.add('shake-animation');
+                setTimeout(() => inputField.classList.remove('shake-animation'), 400);
+                markWrong(q.answers[0]);
+            }
+            showNextStep();
+        }
+
+        function markCorrect() {
+            feedbackText.innerText = "Correct!";
+            feedbackText.style.color = "var(--correct-border)";
+            score += pointsPerQuestion;
+            scoreDisplay.innerText = score;
+        }
+
+        function markWrong(correctAnswerStr) {
+            feedbackText.innerHTML = `Incorrect!<br><span style="color:var(--text-muted); font-size: 0.9rem;">The correct answer is: <strong>${correctAnswerStr}</strong></span>`;
+            feedbackText.style.color = "var(--wrong-border)";
+        }
+
+        function showNextStep() {
+            progressBar.style.width = `${((currentQuestionIndex + 1) / activeQuestions.length) * 100}%`;
+            nextBtn.style.display = "block";
+            nextBtn.focus();
+            
+            quizArea.scrollTop = quizArea.scrollHeight;
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            loadQuestion();
+        }
+        
+        // Wordle-Style Sharing Function
+        function shareScore() {
+            const modeStr = isTimedMode ? "Timed Mode" : "Standard Mode";
+            let emojiGrid = "";
+            
+            // Build 5-column emoji grid
+            userResults.forEach((res, index) => {
+                emojiGrid += res.isCorrect ? "🟩" : "🟥";
+                if ((index + 1) % 5 === 0) emojiGrid += "\n";
+            });
+
+            const textToShare = `U.S. History Quiz 🇺🇸\n${modeStr}: ${score}%\n\n${emojiGrid.trim()}\n\nTest your knowledge!`;
+            
+            navigator.clipboard.writeText(textToShare).then(() => {
+                const shareBtnObj = document.getElementById('share-btn');
+                shareBtnObj.innerText = "✅ Copied to Clipboard!";
+                setTimeout(() => {
+                    shareBtnObj.innerText = "📤 Share Score";
+                }, 2500);
+            }).catch(err => {
+                alert("Failed to copy to clipboard. Your browser might block this feature.");
+            });
+        }
+
+        function showFinalScore(timeRanOut) {
+            if (isTimedMode) clearInterval(timerInterval);
+
+            if (timeRanOut) {
+                for (let i = currentQuestionIndex; i < activeQuestions.length; i++) {
+                    const q = activeQuestions[i];
+                    userResults.push({
+                        question: q.question,
+                        userAnswer: "Unanswered",
+                        correctAnswer: q.type === 'mc' ? q.options[q.answerIndex] : q.answers[0],
+                        isCorrect: false
+                    });
+                }
+            }
+
+            saveScore(score, isTimedMode ? "Timed Mode" : "Standard Mode", userResults);
+
+            // Adding the Juice: Confetti for excellent scores
+            if (score >= 90 && typeof confetti === "function") {
+                confetti({
+                    particleCount: 150,
+                    spread: 70,
+                    origin: { y: 0.6 },
+                    colors: ['#2563eb', '#ef4444', '#ffffff'] // Red, White, Blue
+                });
+            }
+
+            progressBar.style.width = "100%";
+            questionCounter.style.display = "none";
+            dynamicArea.innerHTML = "";
+            submitBtn.style.display = "none";
+            nextBtn.style.display = "none";
+            
+            if (timeRanOut) {
+                questionText.innerText = "Time's Up!";
+                questionText.style.color = "var(--wrong-border)";
+            } else {
+                questionText.innerText = "Quiz Complete!";
+                questionText.style.color = "var(--text-main)";
+            }
+            
+            let message = "";
+            if (score === 100) message = "Perfect score! You know your history flawlessly.";
+            else if (score >= 80) message = "Excellent job! You have a very strong grasp of U.S. history.";
+            else if (score >= 60) message = "Good effort! Check the review below to see what you missed.";
+            else message = "Keep studying! Review your answers below.";
+            
+            feedbackText.innerText = `Final Score: ${score}%`;
+            feedbackText.style.color = "var(--text-main)";
+            feedbackText.style.fontSize = "1.5rem";
+            feedbackText.style.marginBottom = "10px";
+            
+            const messageEl = document.createElement('p');
+            messageEl.innerText = message;
+            messageEl.style.color = "var(--text-muted)";
+            messageEl.style.marginBottom = "10px";
+            messageEl.style.fontSize = "1.1rem";
+
+            const reviewSection = document.createElement('div');
+            reviewSection.className = 'review-section';
+            
+            userResults.forEach((result, idx) => {
+                const item = document.createElement('div');
+                item.className = 'review-item';
+                
+                let answerHTML = result.isCorrect 
+                    ? `<span class="user-correct">✔ ${result.userAnswer}</span>` 
+                    : `<span class="user-wrong">✘ ${result.userAnswer}</span> <span class="real-answer">➡ ${result.correctAnswer}</span>`;
+
+                item.innerHTML = `
+                    <div class="review-q">${idx + 1}. ${result.question}</div>
+                    <div class="review-a">${answerHTML}</div>
+                `;
+                reviewSection.appendChild(item);
+            });
+            
+            const shareBtn = document.createElement('button');
+            shareBtn.id = 'share-btn';
+            shareBtn.className = 'primary-btn secondary full-width';
+            shareBtn.innerText = "📤 Share Score";
+            shareBtn.onclick = shareScore;
+
+            const returnBtn = document.createElement('button');
+            returnBtn.className = 'primary-btn full-width';
+            returnBtn.innerText = "Return to Menu";
+            
+            returnBtn.onclick = () => {
+                messageEl.remove();
+                reviewSection.remove();
+                shareBtn.remove();
+                returnBtn.remove();
+                
+                score = 0;
+                scoreDisplay.innerText = "0";
+                progressBar.style.width = "0%";
+                
+                questionCounter.style.display = "block";
+                feedbackText.style.fontSize = "1rem";
+                quizArea.style.display = "none";
+                progressWrapper.style.display = "none";
+                timerDisplay.style.display = "none";
+                questionText.style.color = "var(--text-main)";
+                
+                startScreen.style.display = "block";
+            };
+            
+            const feedbackContainer = document.getElementById('feedback-area');
+            feedbackContainer.appendChild(messageEl);
+            feedbackContainer.appendChild(reviewSection);
+            feedbackContainer.appendChild(shareBtn);
+            feedbackContainer.appendChild(returnBtn);
+            
+            // Set focus to the first button available for screen reader flow
+            shareBtn.focus();
+        }
+    </script>
+</body>
+</html>
